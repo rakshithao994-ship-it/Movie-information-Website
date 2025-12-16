@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>My Movies — IMDb-style</title>
+
+<style>
+/* ---------- ROOT VARIABLES ---------- */
+:root{
+  --bg:#ffffff;
+  --card:#f8f9fb;
+  --muted:#6b7280;
+  --accent:#0b5cff;
+  --maxw:1200px;
+  --radius:12px;
+  --shadow: 0 6px 18px rgba(22,28,37,0.06);
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+  background:var(--bg);
+  color:#111827;
+}
+
+/* ---------- HEADER ---------- */
+header{
+  background:linear-gradient(90deg, rgba(255,255,255,0.6), rgba(250,250,255,0.6));
+  border-bottom:1px solid #eee;
+  position:sticky;
+  top:0;
+  z-index:40;
+  backdrop-filter: blur(6px);
+}
+.container{
+  max-width:var(--maxw);
+  margin:0 auto;
+  padding:18px;
+  display:flex;
+  gap:18px;
+  align-items:center;
+  justify-content:space-between;
+}
+.logo{
+  display:flex;
+  gap:12px;
+  align-items:center;
+}
+.logo .badge{
+  width:44px;height:44px;border-radius:8px;
+  background:linear-gradient(135deg,#0b5cff,#6ea8ff);
+  display:grid;place-items:center;color:#fff;font-weight:700;
+}
+.site-title{font-weight:700;font-size:18px}
+
+/* ---------- SEARCH ---------- */
+.search{
+  margin-left:auto;
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+.search input{
+  width:360px;
+  max-width:40vw;
+  min-width:180px;
+  padding:10px 14px;
+  border-radius:10px;
+  border:1px solid #e6e9ef;
+  outline:none;
+  font-size:14px;
+}
+.filter-btn{
+  padding:8px 12px;
+  border-radius:10px;
+  border:1px solid #eee;
+  background:#fff;
+  cursor:pointer;
+}
+
+/* ---------- HERO ---------- */
+main{max-width:var(--maxw);margin:22px auto;padding:0 18px 64px;}
+.hero{display:flex;align-items:center;gap:18px;margin-bottom:18px;}
+.hero h1{margin:0;font-size:28px}
+.stats{color:var(--muted);font-size:14px}
+
+/* ---------- GRID / CARDS ---------- */
+.grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+  gap:18px;
+}
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  border:1px solid #f0f2f6;
+  transition:.15s ease;
+}
+.card:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(16,24,40,0.08)}
+.poster-wrap{height:330px;background:#ddd;}
+.poster-wrap img{width:100%;height:100%;object-fit:cover}
+.poster-fallback{
+  width:100%;height:100%;display:grid;place-items:center;
+  background:#e9eefc;
+  color:#0b5cff;font-weight:700;
+}
+.card-body{padding:12px;display:flex;gap:8px;flex-direction:column}
+.title{font-weight:700;font-size:16px}
+.meta{color:var(--muted);font-size:13px}
+.summary{font-size:13px;color:#374151}
+.cast{font-size:12px;color:var(--muted)}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{padding:5px 8px;border-radius:999px;background:#fff;border:1px solid #eee;font-size:12px}
+
+/* ---------- MODAL ---------- */
+.modal{
+  position:fixed;inset:0;display:none;
+  place-items:center;
+  background:rgba(7,11,20,0.5);
+  padding:22px;
+}
+.modal.open{display:grid}
+.modal-card{
+  background:#fff;border-radius:12px;
+  max-width:900px;width:100%;
+  display:flex;overflow:hidden;
+}
+.modal-left{
+  width:320px;background:#fafafa;
+  padding:18px;display:flex;flex-direction:column;
+}
+.modal-right{flex:1;padding:18px}
+.close{
+  margin-left:auto;background:none;border:0;
+  font-size:26px;cursor:pointer
+}
+.btn{
+  padding:8px 12px;border-radius:10px;
+  border:none;cursor:pointer;font-weight:600;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ghost{background:#fff;border:1px solid #ddd}
+
+/* ---------- RESPONSIVE ---------- */
+@media(max-width:800px){
+  .modal-card{flex-direction:column}
+  .modal-left{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="container">
+    <div class="logo">
+      <div class="badge">Mv</div>
+      <div>
+        <div class="site-title">MyMovies</div>
+        <div class="stats">IMDb-style movie information • 12 curated picks</div>
+      </div>
+    </div>
+
+    <div class="search">
+      <input id="searchInput" placeholder="Search movies, actors, genres...">
+      <button id="clearBtn" class="filter-btn">Clear</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<main>
+  <div class="hero container">
+    <div>
+      <h1>Top Picks — Browse Movies</h1>
+      <div class="stats">Click any movie to view trailer or read details.</div>
+    </div>
+
+    <div style="margin-left:auto">
+      <strong id="countText">12</strong> movies
+    </div>
+  </div>
+
+  <section id="grid" class="grid"></section>
+</main>
+
+<footer style="text-align:center;color:#777;padding:20px">
+  Made with ♥ — Works offline after saving.
+</footer>
+
+<!-- MODAL -->
+<div id="modal" class="modal">
+  <div class="modal-card">
+    
+    <div class="modal-left" id="modalLeft"></div>
+
+    <div class="modal-right">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h2 id="mdTitle"></h2>
+        <button class="close" id="closeModal">&times;</button>
+      </div>
+
+      <div id="mdMeta" class="meta"></div>
+      <div style="margin-top:10px" id="mdSummary"></div>
+      <div style="margin-top:12px"><strong>Cast:</strong> <span id="mdCast" class="cast"></span></div>
+      <div id="mdBadges" class="badges" style="margin-top:14px"></div>
+
+      <div style="margin-top:16px;display:flex;gap:8px">
+        <button id="playTrailer" class="btn btn-primary">▶ Trailer</button>
+        <a id="moreInfo" class="btn btn-ghost" target="_blank">More Info</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ---------------- MOVIE DATA ---------------- */
+const movies = [
+  {
+    title: "The Shawshank Redemption",
+    year: 1994,
+    rating: 9.3,
+    genres:["Drama","Crime"],
+    poster:"https://image.tmdb.org/t/p/w500/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
+    summary:"Two imprisoned men bond over years, finding solace and redemption through acts of decency.",
+    cast:"Tim Robbins, Morgan Freeman",
+    trailer:"https://www.youtube.com/watch?v=6hB3S9bIaco",
+    info:"https://en.wikipedia.org/wiki/The_Shawshank_Redemption"
+  },
+  {
+    title:"The Dark Knight",
+    year:2008,
+    rating:9.0,
+    genres:["Action","Crime","Drama"],
+    poster:"https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+    summary:"Batman faces the Joker, who unleashes chaos upon Gotham.",
+    cast:"Christian Bale, Heath Ledger",
+    trailer:"https://www.youtube.com/watch?v=EXeTwQWrcwY",
+    info:"https://en.wikipedia.org/wiki/The_Dark_Knight_(film)"
+  },
+  {
+    title:"Inception",
+    year:2010,
+    rating:8.8,
+    genres:["Sci-Fi","Thriller"],
+    poster:"https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
+    summary:"A thief enters dreams to plant an idea in a business heir.",
+    cast:"Leonardo DiCaprio, Joseph Gordon-Levitt",
+    trailer:"https://www.youtube.com/watch?v=YoHD9XEInc0",
+    info:"https://en.wikipedia.org/wiki/Inception"
+  },
+  {
+    title:"Parasite",
+    year:2019,
+    rating:8.6,
+    genres:["Thriller","Drama"],
+    poster:"https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+    summary:"A poor family infiltrates a wealthy home, leading to shocking events.",
+    cast:"Song Kang-ho, Choi Woo-shik",
+    trailer:"https://www.youtube.com/watch?v=5xH0HfJHsaY",
+    info:"https://en.wikipedia.org/wiki/Parasite_(2019_film)"
+  },
+  {
+    title:"Interstellar",
+    year:2014,
+    rating:8.6,
+    genres:["Sci-Fi","Adventure"],
+    poster:"https://image.tmdb.org/t/p/w500/rAiYTfKGqDCRIIqo664sY9XZIvQ.jpg",
+    summary:"A team travels through a wormhole to save humanity.",
+    cast:"Matthew McConaughey, Anne Hathaway",
+    trailer:"https://www.youtube.com/watch?v=zSWdZVtXT7E",
+    info:"https://en.wikipedia.org/wiki/Interstellar_(film)"
+  },
+  {
+    title:"Fight Club",
+    year:1999,
+    rating:8.8,
+    genres:["Drama"],
+    poster:"https://image.tmdb.org/t/p/w500/bptfVGEQuv6vDTIMVCHjJ9Dz8PX.jpg",
+    summary:"A depressed man meets a strange soap salesman and forms an underground fight club.",
+    cast:"Brad Pitt, Edward Norton",
+    trailer:"https://www.youtube.com/watch?v=SUXWAEX2jlg",
+    info:"https://en.wikipedia.org/wiki/Fight_Club"
+  },
+  {
+    title:"Joker",
+    year:2019,
+    rating:8.4,
+    genres:["Crime","Drama"],
+    poster:"https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",
+    summary:"Arthur Fleck becomes the infamous Joker in Gotham City.",
+    cast:"Joaquin Phoenix",
+    trailer:"https://www.youtube.com/watch?v=zAGVQLHvwOY",
+    info:"https://en.wikipedia.org/wiki/Joker_(2019_film)"
+  },
+  {
+    title:"Titanic",
+    year:1997,
+    rating:7.9,
+    genres:["Romance","Drama"],
+    poster:"https://image.tmdb.org/t/p/w500/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg",
+    summary:"A young man and woman fall in love aboard the ill-fated Titanic.",
+    cast:"Leonardo DiCaprio, Kate Winslet",
+    trailer:"https://www.youtube.com/watch?v=kVrqfYjkTdQ",
+    info:"https://en.wikipedia.org/wiki/Titanic_(1997_film)"
+  },
+  {
+    title:"Avengers: Endgame",
+    year:2019,
+    rating:8.4,
+    genres:["Action","Sci-Fi"],
+    poster:"https://image.tmdb.org/t/p/w500/ulzhLuWrPK07P1YkdWQLZnQh1JL.jpg",
+    summary:"The Avengers assemble to defeat Thanos and restore balance.",
+    cast:"Robert Downey Jr., Chris Evans",
+    trailer:"https://www.youtube.com/watch?v=TcMBFSGVi1c",
+    info:"https://en.wikipedia.org/wiki/Avengers:_Endgame"
+  },
+  {
+    title:"The Matrix",
+    year:1999,
+    rating:8.7,
+    genres:["Sci-Fi","Action"],
+    poster:"https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+    summary:"A hacker discovers the world is a simulated reality.",
+    cast:"Keanu Reeves, Laurence Fishburne",
+    trailer:"https://www.youtube.com/watch?v=vKQi3bBA1y8",
+    info:"https://en.wikipedia.org/wiki/The_Matrix"
+  },
+  {
+    title:"Forrest Gump",
+    year:1994,
+    rating:8.8,
+    genres:["Drama","Romance"],
+    poster:"https://image.tmdb.org/t/p/w500/saHP97rTPS5eLmrLQEcANmKrsFl.jpg",
+    summary:"A simple man lives through extraordinary events in U.S. history.",
+    cast:"Tom Hanks, Robin Wright",
+    trailer:"https://www.youtube.com/watch?v=bLvqoHBptjg",
+    info:"https://en.wikipedia.org/wiki/Forrest_Gump"
+  },
+  {
+    title:"Gladiator",
+    year:2000,
+    rating:8.5,
+    genres:["Action","Drama"],
+    poster:"https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg",
+    summary:"A betrayed Roman general seeks vengeance.",
+    cast:"Russell Crowe",
+    trailer:"https://www.youtube.com/watch?v=owK1qxDselE",
+    info:"https://en.wikipedia.org/wiki/Gladiator_(2000_film)"
+  }
+];
+
+
+/* ---------------- RENDER GRID ---------------- */
+const grid = document.getElementById("grid");
+const searchInput = document.getElementById("searchInput");
+const clearBtn = document.getElementById("clearBtn");
+const countText = document.getElementById("countText");
+
+function render(list){
+  grid.innerHTML = "";
+  list.forEach((m,i)=>{
+    
+    const card = document.createElement("div");
+    card.className = "card";
+    card.onclick = ()=>openModal(i);
+
+    card.innerHTML = `
+      <div class="poster-wrap">
+        ${m.poster ? `<img src="${m.poster}">` : `<div class="poster-fallback">${m.title}</div>`}
+      </div>
+
+      <div class="card-body">
+        <div class="title">${m.title}</div>
+        <div class="meta">${m.year} • ⭐ ${m.rating}</div>
+        <div class="summary">${m.summary.substring(0,70)}...</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  countText.textContent = list.length;
+}
+
+render(movies);
+
+/* ---------------- SEARCH ---------------- */
+searchInput.addEventListener("input", ()=>{
+  const q = searchInput.value.toLowerCase().trim();
+
+  const filtered = movies.filter(m =>
+    m.title.toLowerCase().includes(q) ||
+    m.cast.toLowerCase().includes(q) ||
+    m.genres.join(" ").toLowerCase().includes(q)
+  );
+
+  render(filtered);
+});
+
+clearBtn.onclick = ()=>{
+  searchInput.value = "";
+  render(movies);
+};
+
+
+/* ---------------- MODAL ---------------- */
+const modal = document.getElementById("modal");
+const closeModalBtn = document.getElementById("closeModal");
+
+function openModal(i){
+  const m = movies[i];
+
+  document.getElementById("modalLeft").innerHTML = `
+    <img src="${m.poster}" style="width:100%;border-radius:8px">
+  `;
+
+  document.getElementById("mdTitle").textContent = m.title;
+  document.getElementById("mdMeta").textContent = `${m.year} • ⭐ ${m.rating}`;
+  document.getElementById("mdSummary").textContent = m.summary;
+  document.getElementById("mdCast").textContent = m.cast;
+
+  document.getElementById("mdBadges").innerHTML =
+    m.genres.map(g => `<div class="badge">${g}</div>`).join("");
+
+  document.getElementById("playTrailer").onclick = ()=>{
+    window.open(m.trailer, "_blank");
+  };
+  document.getElementById("moreInfo").href = m.info;
+
+  modal.classList.add("open");
+}
+
+closeModal.onclick = ()=> modal.classList.remove("open");
+modal.onclick = e=>{ if(e.target===modal) modal.classList.remove("open"); };
+
+</script>
+
+</body>
+  </html>to 
